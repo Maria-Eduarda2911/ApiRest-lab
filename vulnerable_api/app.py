@@ -14,6 +14,7 @@ Execute apenas em ambiente isolado (container/Codespace) com dados fictícios.
 """
 
 import datetime
+import os
 import sqlite3
 
 import jwt
@@ -22,7 +23,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
-DB_PATH = "vulnblog.db"
+DB_PATH = os.path.join(os.path.dirname(__file__), "vulnblog.db")
 
 # --- Falha #1 (API2): segredo fraco, fixo no código-fonte -------------------
 # Um segredo previsível/curto permite ataques de força bruta offline contra
