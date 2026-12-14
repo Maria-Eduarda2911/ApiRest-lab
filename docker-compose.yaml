@@ -8,7 +8,7 @@ services:
    - HOST=0.0.0.0
    - PORT=5001
    - JWT_SECRET=local-lab-only-secret-not-for-production
-  command: sh -c "python secure_api/init_db.py && python secure_api/app.py"
+  command: sh -c "python api-local/secure_api/init_db.py && python api-local/secure_api/app.py"
 
  vampi-vulnerable:
   build: ./
@@ -18,4 +18,4 @@ services:
   environment:
    - HOST=0.0.0.0
    - PORT=5000
-  command: sh -c "python vulnerable_api/init_db.py && python vulnerable_api/app.py"
+  command: sh -c "python api-local/vulnerable_api/init_db.py && python api-local/vulnerable_api/app.py"

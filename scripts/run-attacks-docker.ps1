@@ -1,11 +1,7 @@
 $ErrorActionPreference = "Stop"
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir = if (Test-Path (Join-Path $scriptDir "attacks")) {
-    $scriptDir
-} else {
-    Split-Path -Parent $scriptDir
-}
+$rootDir = Split-Path -Parent $scriptDir
 Set-Location $rootDir
 
 $python = $null
@@ -73,10 +69,10 @@ function Run-Attacks {
     Write-Host "=========================================="
 
     $attacks = @(
-        (Join-Path $rootDir "attacks\01_bola_idor.py"),
-        (Join-Path $rootDir "attacks\02_broken_auth_bruteforce.py"),
-        (Join-Path $rootDir "attacks\03_mass_assignment_privesc.py"),
-        (Join-Path $rootDir "attacks\04_broken_function_level_auth.py")
+        (Join-Path $rootDir "api-local\attacks\01_bola_idor.py"),
+        (Join-Path $rootDir "api-local\attacks\02_broken_auth_bruteforce.py"),
+        (Join-Path $rootDir "api-local\attacks\03_mass_assignment_privesc.py"),
+        (Join-Path $rootDir "api-local\attacks\04_broken_function_level_auth.py")
     )
 
     foreach ($attack in $attacks) {
