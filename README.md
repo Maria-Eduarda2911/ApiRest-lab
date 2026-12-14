@@ -2,7 +2,7 @@
 
 **Disciplina:** Segurança da Informação — IFPE Campus Paulista — 2026.2
 **Professor:** Paulo Roger
-**Tema do projeto:** 16. Ataques a APIs REST (OWASP API Security Top 10)
+**Tema do projeto:** Ataques a APIs REST (OWASP API Security Top 10)
 
 > ⚠️ **Aviso de uso ético:** este repositório contém uma API **intencionalmente
 > vulnerável**, criada apenas para fins didáticos. Toda a atividade deve ser
