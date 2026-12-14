@@ -2,7 +2,7 @@
   "name": "rest-api-attack-lab",
   "image": "mcr.microsoft.com/devcontainers/python:3.11",
   "postCreateCommand": "pip install -r requirements.txt",
-  "forwardPorts": [5000, 5001],
+  "forwardPorts": [5000, 5001, 5002],
   "portsAttributes": {
     "5000": { "label": "VulnBlog API (vulnerável)", "onAutoForward": "notify" },
     "5001": { "label": "VulnBlog API (segura)", "onAutoForward": "notify" }
