@@ -57,7 +57,263 @@ fidelidade os erros de autorização mais comuns em APIs reais.
 
 ---
 
-## 3. Como executar no GitHub Codespaces
+## 3. Como executar
+
+### Scripts prontos para Linux, macOS e Git Bash
+
+Instale as dependencias, construa as imagens e suba os Docker Containers:
+
+```bash
+chmod +x scripts/install-dependencies.sh scripts/run-attacks-docker.sh
+./scripts/install-dependencies.sh
+```
+
+Execute os quatro scripts de ataque contra ambas as APIs Docker:
+
+```bash
+./scripts/run-attacks-docker.sh all
+```
+
+Para executar somente uma versao:
+
+```bash
+./scripts/run-attacks-docker.sh vulneravel
+./scripts/run-attacks-docker.sh segura
+```
+
+No Windows PowerShell, entre na pasta de scripts e execute o menu:
+
+```powershell
+cd scripts
+.\run-attacks-docker.ps1
+```
+
+O PowerShell oferece opcoes para vulneravel, segura, ambas ou sair.
+
+### 3.1 Docker (Docker Desktop ou Docker Engine)
+
+Na raiz do projeto, construa as imagens e inicie as duas APIs:
+
+```bash
+docker compose up --build -d
+```
+
+- API vulnerável: `http://localhost:5000`
+- API segura: `http://localhost:5001`
+
+Confira se os containers estão ativos e veja os logs:
+
+```bash
+docker compose ps
+docker compose logs --tail=50
+```
+
+### Testar os endpoints com GET
+
+Verifique primeiro o estado das APIs; o endpoint de saúde não exige login:
+
+```bash
+curl http://localhost:5000/api/health
+curl http://localhost:5001/api/health
+```
+
+## Dicionario de endpoints para testes manuais
+
+Use as portas `5000` para a API vulneravel e `5001` para a API segura.
+Os endpoints marcados com `Token` exigem o campo `Authorization: Bearer <token>`.
+
+| Metodo | Endpoint | Precisa de token | O que testa |
+|--------|----------|------------------|-------------|
+| `GET` | `/api/health` | Nao | Verifica se a API esta ativa |
+| `POST` | `/api/register` | Nao | Cadastra um usuario |
+| `POST` | `/api/login` | Nao | Autentica e devolve um token JWT |
+| `GET` | `/api/users/{id}` | Sim | Consulta o perfil pelo ID |
+| `PUT` | `/api/users/{id}` | Sim | Altera campos do perfil |
+| `GET` | `/api/posts/{id}` | Sim | Consulta um post pelo ID |
+| `GET` | `/api/admin/users` | Sim | Lista usuarios pela funcao administrativa |
+
+### Exemplos GET prontos para usar
+
+Health check:
+
+```bash
+curl http://localhost:5000/api/health
+curl http://localhost:5001/api/health
+```
+
+Obter um token vulneravel:
+
+```bash
+curl -X POST http://localhost:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"bob","password":"123456"}'
+```
+
+Usar o token recebido:
+
+```bash
+curl -H "Authorization: Bearer SEU_TOKEN" \
+  http://localhost:5000/api/users/1
+
+curl -H "Authorization: Bearer SEU_TOKEN" \
+  http://localhost:5000/api/posts/1
+
+curl -H "Authorization: Bearer SEU_TOKEN" \
+  http://localhost:5000/api/admin/users
+```
+
+No PowerShell, armazene o token automaticamente:
+
+```powershell
+$login = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:5000/api/login" `
+  -ContentType "application/json" `
+  -Body '{"username":"bob","password":"123456"}'
+
+$headers = @{ Authorization = "Bearer $($login.token)" }
+
+Invoke-RestMethod -Uri "http://localhost:5000/api/users/1" -Headers $headers
+Invoke-RestMethod -Uri "http://localhost:5000/api/posts/1" -Headers $headers
+Invoke-RestMethod -Uri "http://localhost:5000/api/admin/users" -Headers $headers
+```
+
+### Scripts de ataque (laboratorio)
+
+Os scripts abaixo devem ser executados na raiz do projeto. Use `5000` para
+a API vulneravel e `5001` para comparar com a API segura. Os scripts Python
+rodam no computador ou Codespaces (fora do Docker), mas acessam as APIs pelos
+portas publicadas pelo Docker. Instale as dependencias do projeto antes:
+
+```bash
+python3 -m pip install -r requirements.txt
+```
+
+No Windows PowerShell:
+
+```powershell
+py -m pip install -r requirements.txt
+```
+
+Linux/macOS/Git Bash:
+
+```bash
+# BOLA / IDOR: enumera perfis e posts privados
+API_PORT=5000 API_PASSWORD=123456 python3 attacks/01_bola_idor.py
+
+# Broken Authentication: testa um dicionario pequeno no login
+API_PORT=5000 python3 attacks/02_broken_auth_bruteforce.py
+
+# Mass Assignment: tenta transformar bob em administrador
+API_PORT=5000 API_PASSWORD=123456 python3 attacks/03_mass_assignment_privesc.py
+
+# BFLA: tenta acessar uma funcao administrativa
+API_PORT=5000 API_PASSWORD=123456 python3 attacks/04_broken_function_level_auth.py
+
+# Mesmos testes contra a API segura
+API_PORT=5001 API_PASSWORD='UmaSenhaBemMaisForte!9' python3 attacks/01_bola_idor.py
+API_PORT=5001 python3 attacks/02_broken_auth_bruteforce.py
+API_PORT=5001 API_PASSWORD='UmaSenhaBemMaisForte!9' python3 attacks/03_mass_assignment_privesc.py
+API_PORT=5001 API_PASSWORD='UmaSenhaBemMaisForte!9' python3 attacks/04_broken_function_level_auth.py
+```
+
+Windows PowerShell:
+
+```powershell
+$env:API_PORT = "5000"
+$env:API_PASSWORD = "123456"
+
+py attacks/01_bola_idor.py
+py attacks/02_broken_auth_bruteforce.py
+py attacks/03_mass_assignment_privesc.py
+py attacks/04_broken_function_level_auth.py
+
+$env:API_PORT = "5001"
+$env:API_PASSWORD = "UmaSenhaBemMaisForte!9"
+
+py attacks/01_bola_idor.py
+py attacks/02_broken_auth_bruteforce.py
+py attacks/03_mass_assignment_privesc.py
+py attacks/04_broken_function_level_auth.py
+```
+
+Resposta esperada da API vulnerável:
+
+```json
+{"mode":"VULNERABLE","status":"ok"}
+```
+
+Para testar um GET protegido na API vulnerável, faça login para obter o token
+e use-o no cabeçalho `Authorization`:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:5000/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"bob","password":"123456"}' \
+  | python3 -c "import json,sys; print(json.load(sys.stdin)['token'])")
+
+curl -i http://localhost:5000/api/users/1 \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+Para verificar a API segura, use a mesma estrutura e a senha forte definida
+no banco corrigido:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:5001/api/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"bob","password":"UmaSenhaBemMaisForte!9"}' \
+  | python3 -c "import json,sys; print(json.load(sys.stdin)['token'])")
+
+curl -i http://localhost:5001/api/users/1 \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+No Windows PowerShell, use variáveis e cabeçalhos neste formato:
+
+```powershell
+$body = '{"username":"bob","password":"123456"}'
+$response = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:5000/api/login" `
+  -ContentType "application/json" `
+  -Body $body
+
+Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:5000/api/users/1" `
+  -Headers @{ Authorization = "Bearer $($response.token)" }
+```
+
+Para parar e remover os containers:
+
+```bash
+docker compose down
+```
+
+Para recriar o laboratório do zero e reinicializar os bancos:
+
+```bash
+docker compose down
+docker compose up --build -d
+```
+
+### Testar o Docker automaticamente
+
+No Windows PowerShell, execute o script de verificacao da raiz do projeto:
+
+```powershell
+.\scripts\test-docker.ps1
+```
+
+O script inicia os containers, aguarda as APIs ficarem prontas e testa os
+endpoints `/api/health`, login e um GET protegido em ambas as versoes.
+
+No Linux, macOS ou GitHub Codespaces, use a versao Bash:
+
+```bash
+chmod +x scripts/test-docker.sh
+./scripts/test-docker.sh
+```
+
+### 3.2 GitHub Codespaces
 
 Para iniciar as duas APIs e escolher ataques por um menu interativo, execute
 na raiz do projeto:

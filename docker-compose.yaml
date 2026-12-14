@@ -2,7 +2,8 @@ services:
  vampi-secure:
   build: ./
   container_name: vampi-secure
-  network_mode: host
+  ports:
+   - "5001:5001"
   environment:
    - HOST=0.0.0.0
    - PORT=5001
@@ -12,7 +13,8 @@ services:
  vampi-vulnerable:
   build: ./
   container_name: vampi-vulnerable
-  network_mode: host
+  ports:
+   - "5000:5000"
   environment:
    - HOST=0.0.0.0
    - PORT=5000
