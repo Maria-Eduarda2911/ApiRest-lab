@@ -1,4 +1,4 @@
-# Ataques a APIs REST — Laboratório Prático (VulnBlog API)
+# Ataques a APIs REST — Laboratório Prático 
 
 **Disciplina:** Segurança da Informação — IFPE Campus Paulista — 2026.2
 **Professor:** Paulo Roger
@@ -122,15 +122,141 @@ curl http://localhost:5001/api/health
 Use as portas `5000` para a API vulneravel e `5001` para a API segura.
 Os endpoints marcados com `Token` exigem o campo `Authorization: Bearer <token>`.
 
-| Metodo | Endpoint | Precisa de token | O que testa |
-|--------|----------|------------------|-------------|
-| `GET` | `/api/health` | Nao | Verifica se a API esta ativa |
-| `POST` | `/api/register` | Nao | Cadastra um usuario |
-| `POST` | `/api/login` | Nao | Autentica e devolve um token JWT |
-| `GET` | `/api/users/{id}` | Sim | Consulta o perfil pelo ID |
-| `PUT` | `/api/users/{id}` | Sim | Altera campos do perfil |
-| `GET` | `/api/posts/{id}` | Sim | Consulta um post pelo ID |
-| `GET` | `/api/admin/users` | Sim | Lista usuarios pela funcao administrativa |
+<table>
+<tr>
+<td valign="top">
+
+| Metodo | Endpoint | Token | Teste |
+|--------|----------|-------|-------|
+| `GET` | `/api/health` | Nao | Health check |
+| `POST` | `/api/register` | Nao | Cadastro |
+| `POST` | `/api/login` | Nao | Login/JWT |
+| `GET` | `/api/users/{id}` | Sim | Perfil |
+| `PUT` | `/api/users/{id}` | Sim | Atualizar perfil |
+| `GET` | `/api/posts/{id}` | Sim | Consultar post |
+| `GET` | `/api/admin/users` | Sim | Funcao administrativa |
+
+</td>
+<td valign="top">
+
+| Metodo | Comando no PowerShell |
+|--------|-----------------------|
+| `GET` | `Invoke-RestMethod -Method Get -Uri "http://localhost:5000/api/health"` |
+| `POST` | `Invoke-RestMethod -Method Post -Uri ".../api/login" -Body $loginBody -ContentType "application/json"` |
+| `GET` | `Invoke-RestMethod -Method Get -Uri ".../api/users/1" -Headers $headers` |
+| `PUT` | `Invoke-RestMethod -Method Put -Uri ".../api/users/2" -Headers $headers -Body $putBody -ContentType "application/json"` |
+| `GET` | `Invoke-RestMethod -Method Get -Uri ".../api/posts/1" -Headers $headers` |
+| `GET` | `Invoke-RestMethod -Method Get -Uri ".../api/admin/users" -Headers $headers` |
+
+</td>
+</tr>
+</table>
+
+### Comandos no Windows PowerShell com `Invoke-RestMethod`
+
+Os exemplos abaixo usam a API vulneravel em `http://localhost:5000`.
+Troque `5000` por `5001` para usar a API segura.
+
+#### Health check
+
+```powershell
+Invoke-RestMethod -Method Get -Uri "http://localhost:5000/api/health"
+```
+
+#### Cadastro de usuario
+
+```powershell
+$body = @{
+    username = "novo_usuario"
+    password = "SenhaTeste123!"
+    email = "novo_usuario@example.test"
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:5000/api/register" `
+  -ContentType "application/json" `
+  -Body $body
+```
+
+#### Login e obtencao do token
+
+```powershell
+$loginBody = @{
+    username = "bob"
+    password = "123456"
+} | ConvertTo-Json
+
+$login = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:5000/api/login" `
+  -ContentType "application/json" `
+  -Body $loginBody
+
+$headers = @{
+    Authorization = "Bearer $($login.token)"
+}
+```
+
+#### GET: consultar usuario pelo ID
+
+```powershell
+Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:5000/api/users/1" `
+  -Headers $headers
+```
+
+#### GET: consultar post pelo ID
+
+```powershell
+Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:5000/api/posts/1" `
+  -Headers $headers
+```
+
+#### GET: consultar usuarios pela funcao administrativa
+
+```powershell
+Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:5000/api/admin/users" `
+  -Headers $headers
+```
+
+#### PUT: alterar o perfil do usuario
+
+```powershell
+$putBody = @{
+    email = "bob-atualizado@example.test"
+} | ConvertTo-Json
+
+Invoke-RestMethod -Method Put `
+  -Uri "http://localhost:5000/api/users/2" `
+  -ContentType "application/json" `
+  -Headers $headers `
+  -Body $putBody
+```
+
+#### Chamada da API segura
+
+Para logar na API segura, use a senha forte cadastrada no banco corrigido:
+
+```powershell
+$secureLoginBody = @{
+    username = "bob"
+    password = "UmaSenhaBemMaisForte!9"
+} | ConvertTo-Json
+
+$secureLogin = Invoke-RestMethod -Method Post `
+  -Uri "http://localhost:5001/api/login" `
+  -ContentType "application/json" `
+  -Body $secureLoginBody
+
+$secureHeaders = @{
+    Authorization = "Bearer $($secureLogin.token)"
+}
+
+Invoke-RestMethod -Method Get `
+  -Uri "http://localhost:5001/api/users/1" `
+  -Headers $secureHeaders
+```
 
 ### Exemplos GET prontos para usar
 
