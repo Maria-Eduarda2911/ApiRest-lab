@@ -8,9 +8,15 @@ assim se autopromover a administrador.
 Uso:
     python attacks/03_mass_assignment_privesc.py
 """
+import os
+
 import requests
 
-BASE_URL = "http://localhost:5000"
+API_PORT = os.environ.get("API_PORT", "5000")
+if API_PORT not in {"5000", "5001"}:
+    raise SystemExit("API_PORT deve ser 5000 ou 5001; o alvo é restrito ao laboratório local.")
+BASE_URL = f"http://127.0.0.1:{API_PORT}"
+BOB_PASSWORD = os.environ.get("API_PASSWORD", "123456")
 
 
 def login(username, password):
@@ -22,7 +28,7 @@ def login(username, password):
 
 def main():
     print("[*] Autenticando como 'bob' (usuário comum, is_admin=0)...")
-    token = login("bob", "123456")
+    token = login("bob", BOB_PASSWORD)
     headers = {"Authorization": f"Bearer {token}"}
 
     # bob tem id=2 no banco de seed (ver vulnerable_api/init_db.py)

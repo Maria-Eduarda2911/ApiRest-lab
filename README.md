@@ -20,13 +20,14 @@ alvo uma API própria ("VulnBlog API") construída especificamente para este
 projeto — nos mesmos moldes de laboratórios conhecidos como **OWASP crAPI**
 e **VAmPI**, citados no enunciado da disciplina.
 
-O projeto cobre três categorias do **OWASP API Security Top 10 (2023)**:
+O projeto cobre quatro categorias do **OWASP API Security Top 10 (2023)**:
 
 | Código  | Nome                                             | Onde foi implementada |
 |---------|--------------------------------------------------|------------------------|
 | API1:2023 | Broken Object Level Authorization (BOLA / IDOR) | `GET/PUT /api/users/<id>`, `GET /api/posts/<id>` |
 | API2:2023 | Broken Authentication                          | `/api/login` (segredo fraco, sem rate limit, token de validade longa) |
 | API3:2023 | Broken Object Property Level Authorization (Excessive Data Exposure + Mass Assignment) | `GET /api/users/<id>` (vaza `password_hash`/`is_admin`) e `PUT /api/users/<id>` (aceita `is_admin` do cliente) |
+| API5:2023 | Broken Function Level Authorization             | `GET /api/admin/users` (usuário comum acessa função administrativa na versão vulnerável) |
 
 ---
 
@@ -43,7 +44,8 @@ rest-api-attack-lab/
 ├── attacks/             # Scripts Python que exploram cada falha
 │   ├── 01_bola_idor.py
 │   ├── 02_broken_auth_bruteforce.py
-│   └── 03_mass_assignment_privesc.py
+│   ├── 03_mass_assignment_privesc.py
+│   └── 04_broken_function_level_auth.py
 ├── .devcontainer/       # Configuração para rodar em GitHub Codespaces
 └── requirements.txt
 ```
@@ -56,6 +58,18 @@ fidelidade os erros de autorização mais comuns em APIs reais.
 ---
 
 ## 3. Como executar no GitHub Codespaces
+
+Para iniciar as duas APIs e escolher ataques por um menu interativo, execute
+na raiz do projeto:
+
+```bash
+./script.sh
+```
+
+Escolha um dos quatro ataques e, em seguida, a API vulnerável ou a segura. O
+menu exibe o resultado e mantém os servidores ativos até escolher `0`.
+Cada teste recria o banco fictício da API selecionada; os servidores iniciados
+por esse script aceitam conexões apenas de `127.0.0.1`.
 
 1. Suba este repositório no GitHub (crie o repo e faça `git push`).
 2. No GitHub, clique em **Code → Codespaces → Create codespace on main**.
@@ -77,6 +91,7 @@ python vulnerable_api/app.py
 python attacks/01_bola_idor.py
 python attacks/02_broken_auth_bruteforce.py
 python attacks/03_mass_assignment_privesc.py
+python attacks/04_broken_function_level_auth.py
 ```
 
 5. Para comparar com a versão corrigida, pare a API vulnerável e rode:
@@ -86,9 +101,10 @@ python secure_api/init_db.py
 python secure_api/app.py   # sobe na porta 5001
 ```
 
-   Ajuste `BASE_URL` para `http://localhost:5001` nos scripts de ataque e
-   observe que todos passam a retornar `401`/`403`, comprovando que as
-   contramedidas funcionam.
+   Para executar os scripts individualmente contra a API segura, defina
+   `API_PORT=5001` e, nos ataques que autenticam `bob`, também
+   `API_PASSWORD='UmaSenhaBemMaisForte!9'`. O menu `./script.sh` configura
+   esses valores automaticamente.
 
 ### Usuários de teste já cadastrados (seed)
 
@@ -155,6 +171,16 @@ administrador do sistema.
 **Impacto:** escalonamento de privilégio completo a partir de uma conta
 comum — um dos impactos mais graves possíveis em uma API.
 
+### 5.4 Broken Function Level Authorization (`attacks/04_broken_function_level_auth.py`)
+
+**O que acontece:** `bob`, um usuário comum autenticado, tenta acessar
+`GET /api/admin/users`. A API vulnerável valida apenas o token, sem conferir
+o papel do usuário. A API segura exige papel de administrador e responde
+`403` para `bob`.
+
+**Impacto:** usuários comuns podem executar funções reservadas a
+administradores, como consultar a lista de usuários.
+
 ---
 
 ## 6. Contramedidas aplicadas (ver `secure_api/app.py`)
@@ -175,6 +201,8 @@ comum — um dos impactos mais graves possíveis em uma API.
 - **Rate limiting:** `Flask-Limiter` aplica `5 tentativas por minuto` no
   login e um limite geral de requisições por IP, mitigando força bruta e
   *credential stuffing* (API2).
+- **Autorização por função:** `/api/admin/users` verifica o papel `is_admin`
+  antes de executar a função administrativa, corrigindo a falha API5.
 - **Segredo de JWT forte e fora do código:** lido de variável de ambiente
   (`JWT_SECRET`), nunca versionado no repositório.
 - **Expiração curta de token:** de 7 dias para 1 hora, reduzindo a janela

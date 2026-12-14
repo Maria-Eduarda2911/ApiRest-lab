@@ -199,10 +199,24 @@ def get_post(post_id):
     return jsonify(dict(post))
 
 
+# Correção API5: somente usuários autenticados com papel de admin podem listar usuários.
+@app.get("/api/admin/users")
+def list_admin_users():
+    claims = get_current_claims()
+    if claims is None:
+        return jsonify({"error": "não autenticado"}), 401
+    if not claims.get("is_admin"):
+        return jsonify({"error": "acesso negado a esta função"}), 403
+
+    db = get_db()
+    users = db.execute("SELECT id, username FROM users ORDER BY id").fetchall()
+    return jsonify({"users": [dict(user) for user in users]})
+
+
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok", "mode": "SECURE"})
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5001, debug=False)
+    app.run(host=os.environ.get("HOST", "0.0.0.0"), port=5001, debug=False)

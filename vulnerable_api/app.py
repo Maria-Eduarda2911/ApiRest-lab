@@ -14,6 +14,7 @@ Execute apenas em ambiente isolado (container/Codespace) com dados fictícios.
 """
 
 import datetime
+import os
 import sqlite3
 
 import jwt
@@ -22,7 +23,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 app = Flask(__name__)
 
-DB_PATH = "vulnblog.db"
+DB_PATH = os.path.join(os.path.dirname(__file__), "vulnblog.db")
 
 # --- Falha #1 (API2): segredo fraco, fixo no código-fonte -------------------
 # Um segredo previsível/curto permite ataques de força bruta offline contra
@@ -187,10 +188,21 @@ def get_post(post_id):
     return jsonify(dict(post))
 
 
+# Falha API5: a rota exige autenticação, mas não confere se o usuário é admin.
+@app.get("/api/admin/users")
+def list_admin_users():
+    if get_current_user() is None:
+        return jsonify({"error": "não autenticado"}), 401
+
+    db = get_db()
+    users = db.execute("SELECT id, username FROM users ORDER BY id").fetchall()
+    return jsonify({"users": [dict(user) for user in users]})
+
+
 @app.get("/api/health")
 def health():
     return jsonify({"status": "ok", "mode": "VULNERABLE"})
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host=os.environ.get("HOST", "0.0.0.0"), port=5000, debug=False)
